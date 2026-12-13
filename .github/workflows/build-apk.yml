@@ -1,0 +1,70 @@
+name: Build MUST - NURSING APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Initialize Capacitor Android Project
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "MUST - NURSING" "com.must.nursing.app" --web-dir=www
+          npx cap add android
+          npx cap copy android
+
+      - name: Set App Name & MUST Logo Icon
+        run: |
+          python3 - << 'EOF'
+          import os, shutil, glob, re
+
+          strings_path = "android/app/src/main/res/values/strings.xml"
+          if os.path.exists(strings_path):
+              with open(strings_path, "r", encoding="utf-8") as f:
+                  content = f.read()
+              content = re.sub(r'<string name="app_name">.*?</string>', '<string name="app_name">MUST - NURSING</string>', content)
+              content = re.sub(r'<string name="title_activity_main">.*?</string>', '<string name="title_activity_main">MUST - NURSING</string>', content)
+              with open(strings_path, "w", encoding="utf-8") as f:
+                  f.write(content)
+
+          logo_src = "icon.png"
+          if os.path.exists(logo_src):
+              for mipmap in glob.glob("android/app/src/main/res/mipmap-*"):
+                  for fname in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                      target = os.path.join(mipmap, fname)
+                      if os.path.exists(target):
+                          shutil.copyfile(logo_src, target)
+              for xml_file in glob.glob("android/app/src/main/res/mipmap-anydpi-v26/*.xml"):
+                  os.remove(xml_file)
+          EOF
+
+      - name: Build Offline APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload MUST - NURSING APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MUST-NURSING-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
