@@ -346,6 +346,8 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    font-size: 0.8rem;
+    color: #FFFFFF;
   }
 
   .task-item.done .check-circle {
@@ -537,7 +539,7 @@
     <div class="splash-title">MUST <span>- NURSING</span></div>
   </div>
 
-  <div id="toast" class="toast">Time's up! Great study session.</div>
+  <div id="toast" class="toast">Time is up! Great study session.</div>
 
   <header>
     <div class="brand">
@@ -560,8 +562,8 @@
 
   <main>
     <div class="mode-switcher">
-      <button id="tabStopwatch" class="mode-tab active" type="button">Stopwatch</button>
-      <button id="tabCountdown" class="mode-tab" type="button">Countdown</button>
+      <button id="tabStopwatch" class="mode-tab active" type="button" onclick="appSwitchStopwatch()">Stopwatch</button>
+      <button id="tabCountdown" class="mode-tab" type="button" onclick="appOpenPicker()">Countdown</button>
     </div>
 
     <div class="timer-wrapper">
@@ -576,16 +578,18 @@
     </div>
 
     <div class="timer-controls">
-      <button id="btnStartPause" class="btn btn-primary" type="button">&#9654; Start</button>
-      <button id="btnReset" class="btn btn-secondary" type="button">&#8634; Reset</button>
+      <button id="btnStartPause" class="btn btn-primary" type="button" onclick="appToggleTimer()">&#9654; Start</button>
+      <button id="btnReset" class="btn btn-secondary" type="button" onclick="appResetTimer()">&#8634; Reset</button>
     </div>
 
     <section class="tasks-card">
-      <form id="taskForm" class="task-form">
-        <input id="taskInput" class="task-input" type="text" placeholder="Add a new study task..." autocomplete="off" />
-        <button id="btnAddTask" class="btn-add" type="submit">Add</button>
-      </form>
-      <ul id="taskList" class="task-list"></ul>
+      <div class="task-form">
+        <input id="taskInput" class="task-input" type="text" placeholder="Add a new study task..." autocomplete="off" onkeydown="if(event.key==='Enter'){appAddTask();}" />
+        <button id="btnAddTask" class="btn-add" type="button" onclick="appAddTask()">Add</button>
+      </div>
+      <ul id="taskList" class="task-list">
+        <li class="task-empty">No study tasks added yet</li>
+      </ul>
     </section>
   </main>
 
@@ -593,7 +597,7 @@
     <div class="picker-modal">
       <div class="picker-header">
         <div class="picker-title">Set Countdown Timer</div>
-        <button id="btnClosePicker" class="picker-close" type="button">&times;</button>
+        <button class="picker-close" type="button" onclick="appClosePicker()">&times;</button>
       </div>
       <div class="drum-labels">
         <span>Hours</span>
@@ -607,15 +611,14 @@
         <div id="colSeconds" class="drum-col"></div>
       </div>
       <div class="picker-actions">
-        <button id="btnCancelPicker" class="btn btn-secondary" type="button">Cancel</button>
-        <button id="btnApplyPicker" class="btn btn-primary" type="button">Start</button>
+        <button class="btn btn-secondary" type="button" onclick="appClosePicker()">Cancel</button>
+        <button class="btn btn-primary" type="button" onclick="appApplyPicker()">Start</button>
       </div>
     </div>
   </div>
 
 <script>
-(function() {
-  var STORAGE_KEY = 'must_nursing_bg_v6';
+  var STORAGE_KEY = 'must_nursing_bg_v7';
   var RING_CIRC = 779.11;
   var ITEM_H = 44;
 
@@ -631,9 +634,11 @@
   };
 
   var timerLoop = null;
-  var selH = 0, selM = 45, selS = 0;
+  var selH = 0;
+  var selM = 45;
+  var selS = 0;
 
-  function load() {
+  function loadState() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -650,7 +655,7 @@
     } catch (e) {}
   }
 
-  function save() {
+  function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {}
@@ -678,7 +683,7 @@
     return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
   }
 
-  function render() {
+  function renderUI() {
     var tabSw = document.getElementById('tabStopwatch');
     var tabCd = document.getElementById('tabCountdown');
     var disp = document.getElementById('timerDisplay');
@@ -718,7 +723,7 @@
 
   function tick() {
     if (!state.isRunning) {
-      render();
+      renderUI();
       return;
     }
     if (state.mode === 'countdown') {
@@ -729,32 +734,16 @@
         state.isRunning = false;
         clearInterval(timerLoop);
         timerLoop = null;
-        save();
-        render();
-        showToast("Time's up! Great study session.");
+        saveState();
+        renderUI();
+        showToast('Time is up! Great study session.');
         return;
       }
     }
-    render();
+    renderUI();
   }
 
-  function startTimer() {
-    if (timerLoop) clearInterval(timerLoop);
-    if (state.mode === 'countdown' && state.baseRemaining <= 0) {
-      state.baseRemaining = state.countdownTotal;
-    }
-    state.isRunning = true;
-    if (state.mode === 'stopwatch') {
-      state.startedAt = Date.now();
-    } else {
-      state.targetEndAt = Date.now() + state.baseRemaining * 1000;
-    }
-    save();
-    render();
-    timerLoop = setInterval(tick, 500);
-  }
-
-  function pauseTimer() {
+  function appToggleTimer() {
     if (state.isRunning) {
       if (state.mode === 'stopwatch') {
         state.baseElapsed = getElapsed();
@@ -763,17 +752,31 @@
         state.baseRemaining = getRemaining();
         state.targetEndAt = null;
       }
+      if (timerLoop) {
+        clearInterval(timerLoop);
+        timerLoop = null;
+      }
+      state.isRunning = false;
+      saveState();
+      renderUI();
+    } else {
+      if (timerLoop) clearInterval(timerLoop);
+      if (state.mode === 'countdown' && state.baseRemaining <= 0) {
+        state.baseRemaining = state.countdownTotal;
+      }
+      state.isRunning = true;
+      if (state.mode === 'stopwatch') {
+        state.startedAt = Date.now();
+      } else {
+        state.targetEndAt = Date.now() + state.baseRemaining * 1000;
+      }
+      saveState();
+      renderUI();
+      timerLoop = setInterval(tick, 500);
     }
-    if (timerLoop) {
-      clearInterval(timerLoop);
-      timerLoop = null;
-    }
-    state.isRunning = false;
-    save();
-    render();
   }
 
-  function resetTimer() {
+  function appResetTimer() {
     if (timerLoop) {
       clearInterval(timerLoop);
       timerLoop = null;
@@ -786,32 +789,22 @@
     } else {
       state.baseRemaining = state.countdownTotal;
     }
-    save();
-    render();
+    saveState();
+    renderUI();
   }
 
-  function showToast(msg) {
-    var t = document.getElementById('toast');
-    t.textContent = msg;
-    t.className = 'toast show';
-    setTimeout(function() { t.className = 'toast'; }, 3500);
+  function appSwitchStopwatch() {
+    if (state.mode === 'stopwatch') return;
+    if (state.isRunning) appToggleTimer();
+    state.mode = 'stopwatch';
+    saveState();
+    renderUI();
   }
 
-  function buildDrum(colId, max, onSel) {
-    var col = document.getElementById(colId);
-    col.innerHTML = '<div class="drum-spacer"></div>';
-    for (var i = 0; i <= max; i++) {
-      var div = document.createElement('div');
-      div.className = 'drum-item';
-      div.textContent = i < 10 ? '0' + i : '' + i;
-      (function(val) {
-        div.onclick = function() { col.scrollTop = val * ITEM_H; };
-      })(i);
-      col.appendChild(div);
-    }
-    var bot = document.createElement('div');
-    bot.className = 'drum-spacer';
-    col.appendChild(bot);
-
-    col.onscroll = function() {
-      var idx = Math.max(0, Math.min(max, Math.round(col.scrollTop 
+  function appOpenPicker() {
+    var base = state.countdownTotal || 2700;
+    selH = Math.floor(base / 3600);
+    selM = Math.floor((base % 3600) / 60);
+    selS = base % 60;
+    document.getElementById('pickerModal').className = 'modal-backdrop open';
+    document.getElementById('colHours').
