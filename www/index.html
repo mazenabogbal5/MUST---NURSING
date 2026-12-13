@@ -57,13 +57,20 @@
     align-items: center;
     justify-content: center;
     gap: 18px;
-    transition: opacity 0.6s ease, visibility 0.6s ease;
+    animation: hideSplashAuto 0.5s ease 1.4s forwards;
   }
 
   #splash.hidden {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+    display: none;
+  }
+
+  @keyframes hideSplashAuto {
+    0% { opacity: 1; visibility: visible; }
+    99% { opacity: 0; visibility: visible; pointer-events: none; }
+    100% { opacity: 0; visibility: hidden; pointer-events: none; display: none; }
   }
 
   .splash-logo {
@@ -73,7 +80,7 @@
     background: #FFFFFF;
     padding: 6px;
     box-shadow: 0 0 40px rgba(0, 158, 73, 0.35);
-    animation: pulseIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: pulseIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
   .splash-title {
@@ -82,7 +89,7 @@
     letter-spacing: 0.06em;
     color: #FFFFFF;
     opacity: 0;
-    animation: fadeUp 0.6s ease 0.25s forwards;
+    animation: fadeUp 0.5s ease 0.2s forwards;
   }
 
   .splash-title span {
@@ -682,7 +689,7 @@
 </head>
 <body>
 
-  <div id="splash">
+  <div id="splash" onclick="this.classList.add('hidden')">
     <svg class="splash-logo" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
       <circle cx="100" cy="100" r="92" fill="#FFFFFF" stroke="#132563" stroke-width="5"/>
       <circle cx="100" cy="100" r="71" fill="none" stroke="#132563" stroke-width="2.5"/>
@@ -758,3 +765,48 @@
     </div>
 
     <div class="save-badge">
+      <span class="save-dot"></span>
+      <span>Auto-saved</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="mode-switcher" role="tablist" aria-label="Timer Mode">
+      <button id="tabStopwatch" class="mode-tab active" type="button" onclick="selectStopwatchMode()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/>
+        </svg>
+        <span>Stopwatch</span>
+      </button>
+      <button id="tabCountdown" class="mode-tab" type="button" onclick="openPickerModal()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>
+        </svg>
+        <span id="countdownTabLabel">Countdown</span>
+      </button>
+    </div>
+
+    <div class="timer-wrapper">
+      <svg class="timer-svg" viewBox="0 0 268 268">
+        <circle class="ring-track" cx="134" cy="134" r="124" />
+        <circle id="ringProgress" class="ring-progress" cx="134" cy="134" r="124" />
+      </svg>
+      <div class="timer-center">
+        <div id="timerDisplay" class="timer-digits">00:00:00</div>
+        <div id="timerSubtitle" class="timer-sub">0 min studied</div>
+      </div>
+    </div>
+
+    <div class="timer-controls">
+      <button id="btnStartPause" class="btn btn-primary" type="button" onclick="toggleTimer()">
+        <span id="startIcon">&#9654;</span>
+        <span id="startLabel">Start</span>
+      </button>
+      <button id="btnReset" class="btn btn-secondary" type="button" onclick="resetTimer()">
+        <span>&#8634;</span>
+        <span>Reset</span>
+      </button>
+    </div>
+
+    <section class="tasks-card" aria-label="Study Tasks">
+      <for
